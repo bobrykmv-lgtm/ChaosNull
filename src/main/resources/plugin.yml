@@ -6,5 +6,5 @@ author: Infernus
 description: Управление фракцией NULL и Totem of NULL на Chaos SMP
 commands:
   null:
-    description: Управление участниками NULL и тотемом
-    usage: /null <add|off|tp|totem|list> [ник]
+    description: Управление участниками NULL, лидером и тотемом
+    usage: /null <add|off|tp|totem|list|leader> [ник]
