@@ -38,7 +38,7 @@ public final class ChaosNullPlugin extends JavaPlugin implements CommandExecutor
     private final MiniMessage mm = MiniMessage.miniMessage();
     private final Set<String> nullMembers = new HashSet<>();
     private final NamespacedKey nullTotemKey = new NamespacedKey(this, "totem_of_null");
-    private String leaderName;
+    private String leaderName = "";
 
     @Override
     public void onEnable() {
@@ -52,7 +52,8 @@ public final class ChaosNullPlugin extends JavaPlugin implements CommandExecutor
         }
 
         Bukkit.getPluginManager().registerEvents(this, this);
-        getLogger().info("ChaosNull включён. Лидер: " + leaderName + ", участников: " + nullMembers.size());
+        getLogger().info("ChaosNull включён. Лидер: " + (leaderName.isEmpty() ? "не назначен" : leaderName)
+                + ", участников: " + nullMembers.size());
     }
 
     @Override
@@ -62,7 +63,9 @@ public final class ChaosNullPlugin extends JavaPlugin implements CommandExecutor
 
     private void loadData() {
         reloadConfig();
-        leaderName = getConfig().getString("leader", "Infernus");
+        String rawLeader = getConfig().getString("leader", "");
+        leaderName = rawLeader == null ? "" : rawLeader.trim();
+
         nullMembers.clear();
         for (String name : getConfig().getStringList("members")) {
             if (name != null && !name.isBlank()) {
@@ -72,15 +75,37 @@ public final class ChaosNullPlugin extends JavaPlugin implements CommandExecutor
     }
 
     private void saveData() {
+        getConfig().set("leader", leaderName);
         List<String> sorted = new ArrayList<>(nullMembers);
         Collections.sort(sorted);
         getConfig().set("members", sorted);
         saveConfig();
     }
 
-    private boolean isAuthorized(CommandSender sender) {
+    private boolean hasLeader() {
+        return leaderName != null && !leaderName.isBlank();
+    }
+
+    private boolean isLeader(CommandSender sender) {
         if (!(sender instanceof Player player)) {
             return true;
+        }
+        return hasLeader() && player.getName().equalsIgnoreCase(leaderName);
+    }
+
+    private boolean canUseGeneralCommands(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            return true;
+        }
+        return player.isOp() || isLeader(player);
+    }
+
+    private boolean canManageLeader(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            return true;
+        }
+        if (!hasLeader()) {
+            return player.isOp();
         }
         return player.getName().equalsIgnoreCase(leaderName);
     }
@@ -89,7 +114,8 @@ public final class ChaosNullPlugin extends JavaPlugin implements CommandExecutor
         String raw = getConfig().getString("messages." + key, "");
         if (raw == null || raw.isEmpty()) return;
 
-        raw = raw.replace("{leader}", leaderName);
+        String displayLeader = hasLeader() ? leaderName : "не назначен";
+        raw = raw.replace("{leader}", displayLeader);
         for (int i = 0; i + 1 < replacements.length; i += 2) {
             raw = raw.replace(replacements[i], replacements[i + 1]);
         }
@@ -135,7 +161,7 @@ public final class ChaosNullPlugin extends JavaPlugin implements CommandExecutor
             return;
         }
 
-        if (!player.getName().equalsIgnoreCase(leaderName)) {
+        if (!hasLeader() || !player.getName().equalsIgnoreCase(leaderName)) {
             return;
         }
 
@@ -168,7 +194,7 @@ public final class ChaosNullPlugin extends JavaPlugin implements CommandExecutor
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command,
                              @NotNull String label, @NotNull String[] args) {
-        if (!isAuthorized(sender)) {
+        if (!canUseGeneralCommands(sender)) {
             sendMsg(sender, "no-permission");
             return true;
         }
@@ -179,6 +205,30 @@ public final class ChaosNullPlugin extends JavaPlugin implements CommandExecutor
         }
 
         String sub = args[0].toLowerCase(Locale.ROOT);
+
+        if (sub.equals("leader")) {
+            if (!canManageLeader(sender)) {
+                sendMsg(sender, "leader-locked");
+                return true;
+            }
+            if (args.length < 2) {
+                sendMsg(sender, "usage");
+                return true;
+            }
+
+            String newLeader = args[1].trim();
+            if (newLeader.equalsIgnoreCase("clear") || newLeader.equalsIgnoreCase("none")) {
+                leaderName = "";
+                saveData();
+                sendMsg(sender, "leader-cleared");
+                return true;
+            }
+
+            leaderName = newLeader;
+            saveData();
+            sendMsg(sender, "leader-set", "{leader}", leaderName);
+            return true;
+        }
 
         switch (sub) {
             case "add" -> {
@@ -276,13 +326,17 @@ public final class ChaosNullPlugin extends JavaPlugin implements CommandExecutor
     @Override
     public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command,
                                       @NotNull String alias, @NotNull String[] args) {
-        if (!isAuthorized(sender)) {
+        if (!canUseGeneralCommands(sender)) {
             return Collections.emptyList();
         }
 
         if (args.length == 1) {
             String prefix = args[0].toLowerCase(Locale.ROOT);
-            return List.of("add", "off", "tp", "totem", "list").stream()
+            List<String> subs = new ArrayList<>(List.of("add", "off", "tp", "totem", "list"));
+            if (canManageLeader(sender)) {
+                subs.add("leader");
+            }
+            return subs.stream()
                     .filter(s -> s.startsWith(prefix))
                     .toList();
         }
@@ -291,7 +345,7 @@ public final class ChaosNullPlugin extends JavaPlugin implements CommandExecutor
             String sub = args[0].toLowerCase(Locale.ROOT);
             String prefix = args[1].toLowerCase(Locale.ROOT);
 
-            if (sub.equals("add") || sub.equals("tp")) {
+            if (sub.equals("add") || sub.equals("tp") || (sub.equals("leader") && canManageLeader(sender))) {
                 return Bukkit.getOnlinePlayers().stream()
                         .map(Player::getName)
                         .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(prefix))
