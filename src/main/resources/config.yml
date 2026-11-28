@@ -1,0 +1,21 @@
+# Ник лидера, который имеет доступ к командам /null и чей Totem of NULL активирует проклятие
+leader: "Infernus"
+
+# Список игроков во фракции NULL (сохраняется автоматически)
+members: []
+
+messages:
+  no-permission: "<red>Эта команда доступна только для {leader}."
+  usage: "<gray>Использование: <white>/null <add|off|tp|totem|list> [ник]"
+  added: "<dark_purple>[NULL] <gray>Игрок <white>{player} <gray>добавлен в список NULL."
+  already-in: "<yellow>[NULL] <gray>Игрок <white>{player} <gray>уже есть в списке NULL."
+  removed: "<dark_purple>[NULL] <gray>Игрок <white>{player} <gray>удалён из списка NULL."
+  not-in: "<red>[NULL] <gray>Игрока <white>{player} <gray>нет в списке NULL."
+  tp-target-offline: "<red>[NULL] <gray>Цель телепортации <white>{target} <gray>сейчас не в сети."
+  tp-success: "<dark_purple>[NULL] <gray>Телепортировано участников к <white>{target}<gray>: <light_purple>{count}"
+  tp-summoned: "<dark_purple>[NULL] <gray>Вас призвал лидер <white>{target}<gray>."
+  totem-given: "<dark_purple>[NULL] <gray>Вы получили <light_purple>Totem of NULL <gray>с Проклятием утраты."
+  totem-triggered-leader: "<dark_purple>[NULL] <red>Ваш Totem of NULL сбит! Погибло участников NULL: <white>{count}"
+  totem-triggered-victim: "<dark_purple>[NULL] <red>Сбит Totem of NULL лидера <white>{leader}<red>... Проклятие забрало вас."
+  list-empty: "<gray>[NULL] Список участников пуст."
+  list-header: "<dark_purple>[NULL] <gray>Участники ({count}): <white>{members}"
