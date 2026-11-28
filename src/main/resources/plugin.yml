@@ -3,8 +3,8 @@ version: 1.0.0
 main: gg.chaossmp.chaosnull.ChaosNullPlugin
 api-version: '1.21'
 author: Infernus
-description: Керування фракцією NULL та Totem of NULL на Chaos SMP
+description: Управление фракцией NULL и Totem of NULL на Chaos SMP
 commands:
   null:
-    description: Керування учасниками NULL та тотемом
-    usage: /null <add|off|tp|totem|list> [нік]
+    description: Управление участниками NULL и тотемом
+    usage: /null <add|off|tp|totem|list> [ник]
